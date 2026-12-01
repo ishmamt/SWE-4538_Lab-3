@@ -9,5 +9,6 @@ services:
       - "127.0.0.1:5433:5432"
     volumes:
       - lab03_data:/var/lib/postgresql/data
+
 volumes:
   lab03_data:
