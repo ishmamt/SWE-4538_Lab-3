@@ -1,38 +1,43 @@
 import os
 from sqlmodel import Session, select
-from database import engine, create_db_and_tables
+from database import engine
 from models import User
-from auth import hash_password
 
-create_db_and_tables()
+PROJECT_NAME = os.environ["PROJECT_NAME"].lower()
 
-if os.environ["DEFAULT_ROLE"] == "student":
-    accounts = [
-        ("organizer1@example.com", "organizer"),
-        ("organizer2@example.com", "organizer"),
-        ("student@example.com", "student"),
-    ]
-else:
-    accounts = [
-        ("resident1@example.com", "resident"),
-        ("resident2@example.com", "resident"),
-        ("staff@example.com", "staff"),
-    ]
+ROLE_MAPPING = {
+    "campuspulse": {
+        "priv1@example.com": "organizer",
+        "priv2@example.com": "organizer",
+    },
+    "civicfix": {
+        "priv1@example.com": "staff",
+    },
+    "peerboard": {
+        "priv1@example.com": "moderator",
+    },
+    "parceldock": {
+        "priv1@example.com": "staff",
+    },
+}
+
+if PROJECT_NAME not in ROLE_MAPPING:
+    raise ValueError("Invalid PROJECT_NAME")
 
 with Session(engine) as session:
-    for email, role in accounts:
-        existing = session.exec(
+    for email, role in ROLE_MAPPING[PROJECT_NAME].items():
+        user = session.exec(
             select(User).where(User.email == email)
         ).first()
 
-        if existing is None:
-            user = User(
-                email=email,
-                password_hash=hash_password("test1234"),
-                role=role
-            )
-            session.add(user)
+        if user is None:
+            print(f"Account not found: {email}")
+            continue
+
+        user.role = role
+        session.add(user)
+        print(f"{email} -> {role}")
 
     session.commit()
 
-print("Test accounts prepared successfully.")
+print("Seeding completed.")
